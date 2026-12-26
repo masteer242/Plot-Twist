@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Plot Twist mall</title>
+<meta name="claude:search" content="Plot Twist is a first-person 3D shopping mall simulator. Players claim a plot, design their own clothing, equipment or food shop, order stock, fill shelves and serve customers. Friends can share the mall online, compete on a leaderboard, spray-paint each other's shopfronts and dodge the mall cops. A car leads to a small town with limited edition stock, delivery jobs and bounties, and thieves try to rob the shops. Low-poly navy and white mall; a shop simulator or tycoon game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bowlby+One&family=Outfit:wght@400;600;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@800&display=swap">
+<style>
+:root{color-scheme:dark;--navy:#0b1f4d;--deep:#071433;--line:#28407c;--ink:#f4f7fd;--soft:#b9c6e4;--green:#5fdc86;--red:#ff4d6a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:#1b3576;cursor:pointer;font-weight:600}
+button:hover{background:#26468f}button:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+button.go{background:var(--green);color:#04210e}button.go:hover{background:#7fe9a0}button.bad{background:#7c1f38}button:disabled{opacity:.42;cursor:not-allowed}
+input[type=text]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--deep);user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;accent-color:var(--green);min-height:32px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}h2{font:400 26px/1.1 "Bowlby One",sans-serif}h3{font-size:18px;line-height:1.2}
+.soft{color:var(--soft)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.push{margin-left:auto}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the mall"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:grid;align-content:center;justify-items:start;padding:20px max(5vw,20px);overflow:auto;background:linear-gradient(90deg,#071433f2 0,#071433d9 min(480px,70%),#07143300 min(860px,130%))}
+#title>div{width:min(440px,100%);display:grid;gap:16px}
+#title h1{font:400 clamp(48px,9vw,84px)/.92 "Bowlby One",sans-serif;color:#fff}
+#title button.go{font-size:19px;min-height:54px}#title label{font-weight:600;display:grid;gap:6px}
+#online{display:grid;gap:10px;padding-top:14px;border-top:2px solid var(--line)}#online .row input{flex:1 1 120px;text-transform:uppercase}
+#err{color:#ffb3c0}
+</style>
+<section id="title"><div>
+  <h1>Plot Twist</h1>
+  <p>Pick a plot in the mall, design your shop and fill the shelves. Then find out what your friends do with a spray can.</p>
+  <label for="nick">Your name<input id="nick" type="text" maxlength="16" autocomplete="off" placeholder="Shopkeeper"></label>
+  <button class="go" id="solo" disabled>Loading the mall…</button>
+  <div id="online"><h3>Play with friends</h3><p class="soft" id="onlineHelp"></p>
+    <div class="row" id="peerRow"><button id="hostB" disabled>Host a mall</button><input id="codeI" type="text" maxlength="5" aria-label="Mall code" placeholder="Code" autocomplete="off"><button id="joinB" disabled>Join</button></div>
+    <div class="row" id="roomRow" hidden><button id="roomB" disabled>Play online</button><claude-share></claude-share></div>
+    <p id="err" role="alert"></p></div>
+</div></section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#stats{position:absolute;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 28px)}
+#stats>div{background:#071433e0;border-radius:12px;padding:7px 14px;font-weight:600}#cash{color:var(--green);font-size:22px;font-weight:700;line-height:1.2}
+#goal{position:absolute;left:14px;top:70px;max-width:min(330px,calc(100% - 28px));background:#071433e0;border-radius:12px;padding:10px 14px}
+#feed{position:absolute;right:14px;top:14px;width:min(300px,46vw);display:grid;gap:6px;justify-items:end}
+#feed div{background:#071433e0;border-radius:10px;padding:6px 12px;font-size:15px;animation:in .2s}#feed .good{background:#125c2ee8}#feed .bad{background:#7c1f38ee}@keyframes in{from{opacity:0;transform:translateX(20px)}}
+#dot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0b1f4d}
+#prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);background:#071433e8;border-radius:10px;padding:7px 14px;text-align:center;max-width:min(420px,86vw);font-weight:600}
+#prompt kbd,#goal kbd,.keys kbd{font:700 14px Outfit,sans-serif;background:#fff;color:var(--navy);border-radius:5px;padding:1px 7px;margin-right:4px}
+#tools{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px}
+#tools button{pointer-events:auto;background:#071433e0;display:grid;gap:2px;min-width:104px;padding:6px 10px;font-size:14px;text-align:center;border:3px solid transparent}#tools button.on{border-color:#fff}
+#tools i{display:block;height:6px;border-radius:3px;background:#28407c;overflow:hidden}#tools i b{display:block;height:100%;background:var(--c,var(--green))}
+#heat{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--red);color:#2a0008;border-radius:12px;padding:8px 18px;font-weight:700;text-align:center;width:max-content;max-width:min(360px,60vw)}#heat i{display:block;height:6px;border-radius:3px;background:#0003;margin-top:5px;overflow:hidden}#heat b{display:block;height:100%;background:#2a0008}
+#stam{position:absolute;left:50%;bottom:84px;width:120px;height:5px;margin-left:-60px;border-radius:3px;background:#07143388;overflow:hidden}#stam b{display:block;height:100%;background:#fff}
+#map{position:absolute;left:14px;bottom:14px;width:180px;height:140px;border-radius:14px;border:2px solid #fff}.touch #map{bottom:auto;top:190px;width:130px;height:101px}
+#speed{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:#071433e0;border-radius:12px;padding:6px 18px;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+#hpb{position:absolute;left:50%;bottom:98px;width:200px;height:12px;margin-left:-100px;border-radius:6px;background:#071433c0;overflow:hidden;border:2px solid #fff}#hpb b{display:block;height:100%;background:var(--red)}
+#race{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;color:var(--navy);border-radius:12px;padding:6px 20px;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pow{position:absolute;left:50%;top:calc(50% + 82px);width:180px;height:14px;margin-left:-90px;border-radius:7px;background:#071433c0;border:2px solid #fff;overflow:hidden}#pow b{display:block;height:100%;background:linear-gradient(90deg,#5fdc86,#ffe14d 60%,#ff4d6a)}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 40px #ff2b4d}
+#hint{position:absolute;right:14px;bottom:14px;font-size:14px;text-align:right;background:#071433c4;border-radius:10px;padding:6px 12px}
+#pause{position:absolute;left:50%;top:32%;transform:translateX(-50%);pointer-events:auto;background:#fff;color:var(--navy);font-size:18px}
+#chat{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:min(420px,88vw);pointer-events:auto}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+#touch{position:absolute;inset:0;display:none}.touch #touch{display:block}.touch #hint{display:none}
+#stick{position:absolute;left:22px;bottom:96px;width:120px;height:120px;border-radius:50%;background:#07143388;border:2px solid #fff6;pointer-events:auto;touch-action:none}#stick b{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff}
+#tb{position:absolute;right:16px;bottom:96px;display:grid;grid-template-columns:72px 72px;gap:10px}#tb button{pointer-events:auto;height:64px;padding:4px;background:#071433d0;touch-action:none}
+@media(max-width:1020px){#hint{display:none}}
+@media(max-width:700px){#tools button{min-width:84px}#goal{top:112px;font-size:15px}#stats>div{padding:5px 10px}#cash{font-size:18px}#feed{top:112px}}
+</style>
+<div id="hud" hidden>
+  <div id="stats"><div id="cash" class="num"></div><div id="clock" class="num"></div><div id="rate"></div><div id="net" hidden></div></div>
+  <div id="goal" hidden></div><div id="feed" aria-live="polite"></div>
+  <div id="heat" hidden><span id="heatT"></span><i><b id="heatB"></b></i></div>
+  <div id="dot"></div><div id="prompt" hidden></div><div id="stam" hidden><b></b></div>
+  <canvas id="map" width="360" height="280" hidden></canvas><div id="speed" hidden></div><div id="race" hidden></div><div id="pow" hidden><b></b></div><div id="hpb" hidden><b></b></div>
+  <div id="tools"></div><div id="hint" class="keys"><kbd>B</kbd>Tablet &nbsp;<kbd>L</kbd>Rankings &nbsp;<kbd>H</kbd>Controls</div>
+  <button id="pause" hidden>Click to carry on</button>
+  <input id="chat" type="text" maxlength="80" placeholder="Say something, then press Enter" aria-label="Chat" autocomplete="off" hidden>
+  <div id="touch"><div id="stick"><b></b></div><div id="tb"><button data-k="use">Use</button><button data-k="fire">Spray / scrub</button><button data-k="drop">Drop</button><button data-k="tab">Tablet</button></div></div>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;display:grid;place-items:center;background:#07143388;padding:14px}
+#panel{width:min(920px,100%);max-height:100%;overflow:auto;background:var(--navy);border-radius:18px;box-shadow:0 24px 70px #000a;border:2px solid var(--line)}
+#panel header{display:flex;gap:12px;align-items:center;padding:16px 20px;position:sticky;top:0;background:var(--navy);z-index:2}
+#panel .in{padding:0 20px 20px;display:grid;gap:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:0 20px 14px}.tabs button{flex:none}.on{background:#fff!important;color:var(--navy)!important}
+.list{display:grid;gap:8px}.it{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) auto;gap:12px;align-items:center;background:var(--deep);border-radius:12px;padding:10px 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.card{background:var(--deep);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.types.one{grid-template-columns:minmax(0,1fr)}.types>div{display:grid;gap:6px;align-content:start}
+.types button{text-align:left;display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:8px 12px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:44px;padding:0;border:3px solid var(--line);background:var(--c)}.sw button.pick{border-color:#fff;box-shadow:0 0 0 3px var(--green)}
+#pv{width:100%;border-radius:12px;display:block;background:#dfe8f5}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.duo>div{display:grid;gap:12px;align-content:start}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:600;color:var(--soft)}td,th{padding:10px 8px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.me td{background:#1b3576;font-weight:700}
+.big{font:400 40px/1 "Bowlby One",sans-serif;color:var(--green)}.keys p{padding:4px 0}
+ul{margin:0;padding-left:20px;display:grid;gap:4px}.pips{display:flex;gap:4px}.pips i{flex:1;height:10px;border-radius:5px;background:#28407c}.pips i.f{background:var(--green)}
+.plan{width:min(100%,440px);display:block;border-radius:12px;background:#0b1f4d}.plan text{font:600 .52px Outfit,sans-serif;fill:#fff;text-anchor:middle}.plan .lt{fill:var(--soft)}.plan g{cursor:pointer}
+.tillg{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px;align-items:start}.tillr{display:grid;gap:14px;justify-items:start}.tmsg{min-height:1.5em;font-weight:600}
+.bill{background:#fff;color:#0b1022;border-radius:6px;padding:16px;display:grid;gap:6px;font-variant-numeric:tabular-nums}.bill p{display:flex;justify-content:space-between;gap:10px}.bill .tot{font-weight:700;font-size:21px;border-top:2px dashed #94a3b8;padding-top:6px}.patb{height:7px;border-radius:4px;background:#d5dde8;overflow:hidden;margin-top:6px}.patb b{display:block;height:100%;background:#1d4ed8}
+.term{background:#0a0f1e;border-radius:18px;padding:14px;width:min(250px,100%);display:grid;gap:12px}.scr{background:#bfe9cd;color:#06331a;border-radius:8px;padding:8px 12px;display:grid;font-size:14px;font-weight:600}.scr b{font-size:30px;line-height:1.15;text-align:right;font-variant-numeric:tabular-nums}.keys9{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.keys9 button{background:#26355c;font-size:19px;padding:4px}
+.ccard{width:min(250px,100%);min-height:104px;border-radius:14px;background:linear-gradient(135deg,#1d4ed8,#0f766e);display:grid;gap:8px;text-align:left;align-content:space-between;padding:12px 16px}.ccard:hover{background:linear-gradient(135deg,#2f63ee,#149186)}.ccard i{width:32px;height:23px;border-radius:5px;background:#e8c65a}
+.note{min-width:92px;min-height:48px;border-radius:5px;border:2px solid #fff5;font-size:19px;font-weight:700}.note:hover{filter:brightness(1.15)}.coin{width:52px;height:52px;padding:0;border-radius:50%;background:#cbd5e1;color:#0b1022;border:4px double #64748b}.coin.gold{background:#e8c65a;border-color:#9a7420}.coin:hover{background:#fff}.drawer{display:flex;flex-wrap:wrap;gap:10px;background:#0a0f1e;border-radius:14px;padding:14px;width:100%}.palm{min-height:52px}
+@media(max-width:640px){.tillg{grid-template-columns:minmax(0,1fr)}.duo,.types{grid-template-columns:minmax(0,1fr)}.it{grid-template-columns:minmax(0,1fr) auto}.it .pr{grid-column:1/-1;grid-row:2}td,th{padding:8px 4px;font-size:14px}}
+.arc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:center}.arc canvas{width:100%;border-radius:12px;touch-action:none;display:block}.arc>div{display:grid;gap:12px;justify-items:start}
+@media(max-width:640px){.arc{grid-template-columns:minmax(0,1fr)}.arc canvas{max-width:260px}}
+.prog{height:8px;border-radius:4px;background:#28407c;overflow:hidden}.prog b{display:block;height:100%;background:var(--green)}.poster{background:#f3ead6;color:#2a1d10;border-radius:6px;padding:14px;display:grid;gap:6px;text-align:center}.poster h3{font:400 20px "Bowlby One",sans-serif}.poster .soft{color:#5a4630}.done{opacity:.6}
+</style>
+<div id="modal" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="flash"></div><div id="hurt"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
