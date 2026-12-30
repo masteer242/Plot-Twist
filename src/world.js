@@ -12,7 +12,7 @@ const BEV=(()=>{const I=[],id=(c,a)=>c*3+a,pt=(c,a)=>[0,1,2].map(i=>(c>>i&1?1:-1
   for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;for(const s of [0,1]){const q=(i,j)=>[(s<<a)|(i<<b)|(j<<c),a];tri(q(0,0),q(1,0),q(1,1));tri(q(0,0),q(1,1),q(0,1));}
     for(const i of [0,1])for(const j of [0,1]){const lo=(i<<b)|(j<<c),hi=lo|(1<<a);tri([lo,b],[hi,b],[hi,c]);tri([lo,b],[hi,c],[lo,c]);}}
   for(let c=0;c<8;c++)tri([c,0],[c,1],[c,2]);return I;})();
-const SKINK=new Set();
+const SKINK=new Set(['#111']);
 class Geo{ // collects coloured primitives into one mesh; every point also carries its surface kind
   constructor(){this.p=[];this.n=[];this.c=[];this.i=[];this.m=[];this.k=-1;this.dk=Geo.dk;this.cl=Geo.cl;}
   kind(col){const c=String(col).toLowerCase(),k=this.cl?(SKINK.has(c)?KIND.skin:KIND.cloth):this.k>=0?this.k:COLK[c]??this.dk;return k;}
@@ -43,7 +43,7 @@ function label(text,{bg='#0b1f4d',fg='#fff',h=.24}={}){
   const c=document.createElement('canvas'),x=c.getContext('2d'),f='600 34px Outfit, sans-serif';x.font=f;c.width=Math.ceil(x.measureText(text).width)+36;c.height=56;
   x.font=f;x.fillStyle=bg;x.beginPath();x.roundRect(0,0,c.width,56,18);x.fill();x.fillStyle=fg;x.textBaseline='middle';x.fillText(text,18,30);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false}));s.scale.set(h*c.width/56,h,1);s.userData.own=1;return s;}
-function kill(o){if(!o)return;o.parent&&o.parent.remove(o);o.traverse(m=>{if(m.geometry&&m.geometry!==shadowGeo&&!m.isSprite)m.geometry.dispose();const t=m.material;if(t&&!SHARED.has(t)&&t!==shadowMat){t.map&&t.map.dispose();t.emissiveMap&&t.emissiveMap.dispose();t.dispose();}});}
+function kill(o){if(!o)return;o.parent&&o.parent.remove(o);o.traverse(m=>{if(m.userData.rig)m.userData.rig.free();if(m.geometry&&m.geometry!==shadowGeo&&!m.isSprite&&!m.geometry.userData.keep)m.geometry.dispose();const t=m.material;if(t&&!SHARED.has(t)&&t!==shadowMat){t.map&&t.map.dispose();t.emissiveMap&&t.emissiveMap.dispose();t.dispose();}});}
 
 /* ---------- Obstacles and navigation ---------- */
 const OB={fixed:[],plot:PLOTS.map(()=>[])};              // {x0,x1,z0,z1,o:opaque}
@@ -233,7 +233,7 @@ function buildPlot(i,v){const V=plotV[i],pl=V.pl,w=pl.w;kill(V.shell);V.shell=ne
     const l=new Geo();for(const x of [-W2/2,W2/2])for(const z of [-3,-6,-9])l.box(x,4,z,1.5,.05,.35,'#fff');l.box(0,3.27,-14,1.8,.04,.3,'#fff');if(GFX.q)dressShop(g,l,S,v,pl,tx);S.add(l.mesh(matGlow));
     const sg=signPlane(w-.4,.95,v);sg.position.set(0,3.72,.035);S.add(sg);if(GFX.q){const s2=new T.Mesh(sg.geometry,sg.material);s2.scale.y=-1;s2.position.set(0,-3.72,.035);S.add(s2);}
     if(!v.open){const c=planeOf(1.1,.45,canvasTex(256,104,(c,a,b)=>{c.fillStyle='#c81e3a';c.beginPath();c.roundRect(0,0,a,b,14);c.fill();c.fillStyle='#fff';c.font='700 60px Outfit,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('CLOSED',a/2,b/2+3);}));c.position.set(-2.6,1.7,.06);S.add(c);}
-    if(v.bot){const p=person({top:v.sign,skin:'#d9a27a',hair:'#3b2a20',seed:i});p.g.position.set(tx,0,-3.9);S.add(p.g);}
+    if(v.bot){const p=person({role:'staff',top:v.sign,seed:i*37+3});p.g.position.set(tx,0,-3.9);S.add(p.g);}
   }
   const geo=g.geo();S.add(solidMesh(geo));const m=new T.Mesh(geo,matV);m.scale.y=-1;m.position.y=-.08;S.add(m);
   if(!V.gm){V.gt=canvasTex(w*GPX,Math.round(GH*GPX));V.gm=new T.Mesh(new T.PlaneGeometry(w,GH),paintMat(V.gt));V.gm.receiveShadow=true;V.gm.position.set(0,GH/2,.12);V.gm.renderOrder=3;V.g.add(V.gm);V.gm.visible=false;}
@@ -270,18 +270,7 @@ function drawTags(i,tags){const V=plotV[i],k=tags.map(t=>t[0]+t[3].length).join(
   const v=V.view;if(v)c.clearRect(W/2-1.5*GPX,H-3.15*GPX,3*GPX,3.15*GPX);V.gt.needsUpdate=true;}
 
 /* ---------- People ---------- */
-const SKIN=['#f2c9a5','#d9a27a','#a86f47','#7a4a2c','#573320'],HAIR=['#1b1410','#3b2a20','#7a4a22','#c79a4b','#8c8f96'],TOPS=['#2f6fed','#16a34a','#c81e3a','#f2b01e','#f8fafc','#111827','#0f9b8e','#ec6fa0','#64748b','#d97706'],LEGS=['#1e293b','#33548f','#3f3f46','#8a7a63','#0b1f4d'];
-[...SKIN,...HAIR,'#111',INK].forEach(c=>SKINK.add(c.toLowerCase()));
-function person(o={}){Geo.cl=true;try{return person0(o);}finally{Geo.cl=false;}}
-function person0(o={}){const s=o.seed??(Math.random()*1e5|0),f=(a,k)=>a[(s*k>>1)%a.length],skin=o.skin||f(SKIN,7),hair=o.hair||f(HAIR,11),top=o.top||f(TOPS,13),leg=o.legs||f(LEGS,17);const g=new T.Group(),b=new Geo();
-  b.cyl(0,.78,0,.19,.58,top,1.12,10);b.cyl(0,.72,0,.18,.12,leg,1.05,10);b.cyl(0,1.34,0,.06,.1,skin);b.sph(0,1.53,0,.145,skin,1.12);
-  if(o.cop){b.box(0,.98,0,.44,.16,.4,'#d6f23a');b.box(0,1.03,0,.45,.04,.41,'#f8fafc');b.cyl(0,1.6,0,.165,.1,'#0b1f4d',1.15);b.box(0,1.6,.16,.22,.02,.14,INK);b.sph(0,1.65,.17,.025,'#d4a72c');}
-  else{b.sph(0,1.58,-.03,.155,hair,1);if(s%3===0)b.sph(0,1.45,-.1,.13,hair,1.4);if(XMAS&&s%3===1&&!o.top){b.cyl(0,1.6,-.01,.175,.07,WHITE);b.cyl(0,1.66,-.01,.16,.28,'#c81e3a',.2);b.sph(0,1.96,-.01,.05,WHITE);}}
-  for(const e of [-.05,.05])b.sph(e,1.54,.135,.018,'#111');
-  g.add(b.mesh());const limb=(x,y,r,h,c,c2)=>{const k=new Geo();k.cyl(0,-h,0,r*.8,h,c,1.25,8);c2==='shoe'?k.box(0,-h-.02,.05,.11,.09,.24,'#1f2937'):k.sph(0,-h,0,.055,skin);const m=k.mesh();m.position.set(x,y,0);g.add(m);return m;};
-  const L=[limb(-.09,.76,.075,.7,leg,'shoe'),limb(.09,.76,.075,.7,leg,'shoe')],A=[limb(-.25,1.32,.055,.52,top),limb(.25,1.32,.055,.52,top)];A[0].rotation.z=-.1;A[1].rotation.z=.1;g.add(blob(.8,.8,.018));
-  return {g,L,A,ph:Math.random()*6};}
-function walkAnim(p,sp,dt){p.ph+=dt*(2+sp*3.1);const a=Math.min(.75,sp*.24)*Math.sin(p.ph);p.L[0].rotation.x=a;p.L[1].rotation.x=-a;p.A[0].rotation.x=-a*.8;p.A[1].rotation.x=a*.8;}
+const walkAnim=(p,sp,dt)=>p.rig.update(sp,dt);
 const turn=(a,b,t)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*t;};
 
 /* ---------- Mall upgrades: each level adds decoration ---------- */
