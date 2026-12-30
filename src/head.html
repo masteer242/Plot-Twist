@@ -28,7 +28,7 @@ h1,h2,h3,p{margin:0}h2{font:400 26px/1.1 "Bowlby One",sans-serif}h3{font-size:18
 <canvas id="view" tabindex="0" aria-label="3D view of the mall"></canvas>
 
 <style>
-#title{position:fixed;inset:0;display:grid;align-content:center;justify-items:start;padding:20px max(5vw,20px);overflow:auto;background:linear-gradient(90deg,#071433f2 0,#071433d9 min(480px,70%),#07143300 min(860px,130%))}
+#title{position:fixed;inset:0;display:grid;align-content:safe center;justify-items:start;padding:20px max(5vw,20px);overflow:auto;background:linear-gradient(90deg,#071433f2 0,#071433d9 min(480px,70%),#07143300 min(860px,130%))}
 #title>div{width:min(440px,100%);display:grid;gap:16px}
 #title h1{font:400 clamp(48px,9vw,84px)/.92 "Bowlby One",sans-serif;color:#fff}
 #title button.go{font-size:19px;min-height:54px}#title label{font-weight:600;display:grid;gap:6px}
@@ -40,6 +40,7 @@ h1,h2,h3,p{margin:0}h2{font:400 26px/1.1 "Bowlby One",sans-serif}h3{font-size:18
   <p>Pick a plot in the mall, design your shop and fill the shelves. Then find out what your friends do with a spray can.</p>
   <label for="nick">Your name<input id="nick" type="text" maxlength="16" autocomplete="off" placeholder="Shopkeeper"></label>
   <button class="go" id="solo" disabled>Loading the mall…</button>
+  <div><h3>Graphics</h3><div class="row" id="gfxRow" role="group" aria-label="Graphics quality" style="margin-top:8px"></div></div>
   <div id="online"><h3>Play with friends</h3><p class="soft" id="onlineHelp"></p>
     <div class="row" id="peerRow"><button id="hostB" disabled>Host a mall</button><input id="codeI" type="text" maxlength="5" aria-label="Mall code" placeholder="Code" autocomplete="off"><button id="joinB" disabled>Join</button></div>
     <div class="row" id="roomRow" hidden><button id="roomB" disabled>Play online</button><claude-share></claude-share></div>

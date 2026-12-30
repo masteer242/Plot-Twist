@@ -15,7 +15,7 @@ function stepDrive(dt){const C=CARS[S.car],f=clamp((K.KeyW||K.ArrowUp?1:0)-(K.Ke
   car.x=clamp(car.x,-236,-40.6);car.z=clamp(car.z,-71,60);if(push>.004){if(Math.abs(car.v)>6){hiss(.25,.2,700);beep(70,.2,'square',.1);}car.v*=push>.05?.45:.93;}
   if(!K.look)me.yaw=turn(me.yaw,car.yaw,Math.min(1,dt*1.1));placeCar();if(car.g.wheel)car.g.wheel.rotation.z=-car.st*1.4;me.x=car.x;me.z=car.z;me.sta=1;$('stam').hidden=true;
   const s=Math.sin(car.yaw),c=Math.cos(car.yaw);if(chase){const h=S.car==='van'?3.7:2.9,d=6.8;cam.position.set(car.x+Math.sin(me.yaw)*d,h,car.z+Math.cos(me.yaw)*d);cam.rotation.set(me.pitch-.16,me.yaw,0,'YXZ');}else{const y=S.car==='van'?1.86:S.car==='sport'?1.17:1.36,lx=.38,lz=.12;cam.position.set(car.x+c*lx+s*lz,y,car.z-s*lx+c*lz);cam.rotation.set(me.pitch,me.yaw,0,'YXZ');}
-  $('speed').textContent=`${Math.round(Math.abs(car.v)*2.24)} mph`;car.hum-=dt;if(car.hum<=0){car.hum=.12;beep(48+Math.abs(car.v)*5,.16,'sawtooth',.018);}
+  $('speed').textContent=`${Math.round(Math.abs(car.v)*2.24)} mph`;
   if(car.x<-56&&!S.stats.town){S.stats.town=1;toast('Welcome to town. Green markers on your map are places to visit.','good');}}
 
 /* ---------- Traffic and people in town ---------- */
@@ -89,8 +89,8 @@ function weapon(dt,down){fireT-=dt;if(me.rel>0&&(me.rel-=dt)<=0){const n=Math.mi
 let ev=null;const eventRate=()=>(ev?ev.k==='rush'?2.3:ev.k==='dark'?.25:1:1);
 function startEvent(){const s=S.shops.filter(s=>s.open);if(!s.length)return;const k=pick(['rush','rush','vip','vip','dark']);if(k==='rush'){ev={k,t:55};toast('Rush hour! Twice the customers for the next minute.','good');}
   else if(k==='vip'){const t=pick(s),n=addNpc();n.vip=1;n.sp=2;const l=label('VIP',{bg:'#e0b23c',fg:'#0b1f4d',h:.24});l.position.y=2.3;n.ch.g.add(l);visit(n,t);toast(`A VIP is heading for ${t.d.name}. They buy from up to six displays and barely look at prices.`,'good');}
-  else{ev={k,t:75};lights.h.intensity=.55;lights.d.intensity=.2;fuseLamp.material.color.set('#ff2b4d');toast('Power cut! Fix the fuse box on the wall at the security end of the mall.','bad');beep(200,.6,'sawtooth',.1,40);}}
-function endEvent(fixed){if(!ev)return;if(ev.k==='dark'){lights.h.intensity=2.1;lights.d.intensity=1.3;fuseLamp.material.color.set('#22c55e');if(fixed){const v=80*mallLv();S.money+=v;S.stats.fuse=(S.stats.fuse||0)+1;hudStats();toast(`Lights back on. The mall paid you ${money(v)}.`,'good');}else toast('An electrician got the lights back on.');}else toast('Rush hour is over.');ev=null;}
+  else{ev={k,t:75};setPower(false);fuseLamp.material.color.set('#ff2b4d');toast('Power cut! Fix the fuse box on the wall at the security end of the mall.','bad');beep(200,.6,'sawtooth',.1,40);}}
+function endEvent(fixed){if(!ev)return;if(ev.k==='dark'){setPower(true);fuseLamp.material.color.set('#22c55e');if(fixed){const v=80*mallLv();S.money+=v;S.stats.fuse=(S.stats.fuse||0)+1;hudStats();toast(`Lights back on. The mall paid you ${money(v)}.`,'good');}else toast('An electrician got the lights back on.');}else toast('Rush hour is over.');ev=null;}
 
 /* ---------- Jobs, goals, trophies, new branches ---------- */
 const stat=k=>k==='earned'?S.earned:k==='lv'?Math.max(0,...S.shops.map(s=>s.lv)):k==='mall'?S.mall:k==='stars'?S.stars:k==='cars'?S.cars.length:S.stats[k]||0;
